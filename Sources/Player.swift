@@ -1,9 +1,11 @@
+#if canImport(AppKit)
 import AppKit
+import ImageIO
+#endif
 import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-import ImageIO
 
 struct Track: Equatable {
     var title: String, artist: String, album: String, duration: Double
