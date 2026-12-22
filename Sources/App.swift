@@ -240,14 +240,15 @@ private func scene(w: Int, h: Int, play: Playback?, at position: Double, deck: D
         let uptime0 = ProcessInfo.processInfo.systemUptime
         let demoTrack = Playback(track: Track(title: "Paper Lanterns", artist: "Yuzu Fields", album: "Night Market", duration: 214),
                                  position: at ?? 61, playing: true, at: uptime0, app: "demo")
-        func poll() -> Playback? { demo ? demoTrack : NowPlaying.poll() }
+        // Closures, not local functions, so the polling thread may call them.
+        let poll: @Sendable () -> Playback? = { demo ? demoTrack : NowPlaying.poll() }
         var play = poll()
         if line {
             guard let p = play else { print("♪ nothing playing"); return }
             print("♪ \(p.track.title) — \(p.track.artist)  \(clock(p.position)) / \(clock(p.track.duration))\(p.playing ? "" : "  (paused)")")
             return
         }
-        func cover(_ p: Playback?) -> Art {
+        let cover: @Sendable (Playback?) -> Art = { p in
             guard let p else { return Art.painted(seed: 3) }
             if demo { return Art.painted(seed: 0) }
             var seed = 0
