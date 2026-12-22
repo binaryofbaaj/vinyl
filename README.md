@@ -6,7 +6,7 @@ Play something in Apple Music or Spotify, and vinyl puts it on a walnut turntabl
 
 ![Paper Lanterns, a minute in](docs/preview.png)
 
-![near the end of the side · nothing playing](docs/states.png)
+![near the end of the side, the needle close to the label](docs/states.png)
 
 ## Install
 
@@ -38,6 +38,7 @@ It looks best in a terminal with 24-bit colour (iTerm2, Ghostty, WezTerm, kitty,
 - **The song**: once a second vinyl asks Music or Spotify (only one that's already running) for the track, its length and the position. Between asks, it counts on by itself.
 - **The cover**: Music hands it over from your library. For Spotify, vinyl downloads the cover image from Spotify's own image server. Covers are kept in `~/Library/Caches/vinyl`. A song with no cover gets a painted one.
 - **The needle**: the arm's angle comes from where the needle has to be. At the start of the song it's 95% of the way out; at the end it has moved in toward the label.
+- **The drawing**: each character is split into four quarters (▘▝▖▗ and friends), each with its own colour, so the record's edge, the tonearm and the cover come out sharp. The cover is smoothed and sampled four times a pixel as it turns.
 - **The turning**: 33⅓ turns a minute, with a moment to get up to speed and to run down. The sheen on the vinyl stays still, the way a lamp's reflection does on a real record, so it's the label you see turning.
 
 It can't hear the music, so nothing pulses to the beat. Reading the sound would mean capturing your Mac's audio, and that's more than a record player should ask for.

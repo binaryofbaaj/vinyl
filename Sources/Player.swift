@@ -62,12 +62,16 @@ enum NowPlaying {
 struct Art {
     let size: Int
     var px: [(Double, Double, Double)]
-    func at(_ u: Double, _ v: Double) -> (Double, Double, Double) { // u, v in 0…1
-        let x = max(0, min(size - 1, Int(u * Double(size)))), y = max(0, min(size - 1, Int(v * Double(size))))
-        return px[y * size + x]
+    func at(_ u: Double, _ v: Double) -> (Double, Double, Double) { // u, v in 0…1, blended between pixels
+        let fx = max(0, min(Double(size - 1), u * Double(size) - 0.5)), fy = max(0, min(Double(size - 1), v * Double(size) - 0.5))
+        let x0 = Int(fx), y0 = Int(fy), x1 = min(size - 1, x0 + 1), y1 = min(size - 1, y0 + 1)
+        let tx = fx - Double(x0), ty = fy - Double(y0)
+        let a = px[y0 * size + x0], b = px[y0 * size + x1], c = px[y1 * size + x0], d = px[y1 * size + x1]
+        func lerp(_ p: Double, _ q: Double, _ r: Double, _ s: Double) -> Double { (p * (1 - tx) + q * tx) * (1 - ty) + (r * (1 - tx) + s * tx) * ty }
+        return (lerp(a.0, b.0, c.0, d.0), lerp(a.1, b.1, c.1, d.1), lerp(a.2, b.2, c.2, d.2))
     }
 
-    static func decode(_ data: Data, size: Int = 96) -> Art? {
+    static func decode(_ data: Data, size: Int = 320) -> Art? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         var bytes = [UInt8](repeating: 0, count: size * size * 4)
         guard let ctx = CGContext(data: &bytes, width: size, height: size, bitsPerComponent: 8, bytesPerRow: size * 4,
@@ -125,7 +129,7 @@ struct Art {
 
     // A cover for the demo, and for songs that have none: a sun setting over layered hills.
     static func painted(seed: Int) -> Art {
-        let size = 96
+        let size = 240
         var px: [(Double, Double, Double)] = []
         let hue = Double(seed % 5)
         let skyTop: (Double, Double, Double) = [(244, 170, 120), (120, 150, 210), (230, 140, 160), (150, 200, 180), (240, 200, 120)][Int(hue)]
