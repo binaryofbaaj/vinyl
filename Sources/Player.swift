@@ -1,5 +1,8 @@
 import AppKit
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import ImageIO
 
 struct Track: Equatable {
@@ -13,6 +16,7 @@ struct Playback {
     func now(_ uptime: Double) -> Double { playing ? min(track.duration, position + (uptime - at)) : position }
 }
 
+#if os(macOS)
 // Asks Spotify or Apple Music (only if one is running) what's playing. macOS asks once for permission.
 enum NowPlaying {
     private static let apps = [("com.spotify.client", "Spotify", 1000.0), ("com.apple.Music", "Music", 1.0)]
@@ -55,6 +59,17 @@ enum NowPlaying {
         return text.isEmpty ? nil : text
     }
 }
+#else
+// Asks Windows what's playing (see WindowsMedia.swift).
+enum NowPlaying {
+    static func poll() -> Playback? {
+        guard let n = WindowsMedia.now() else { return nil }
+        let app = n.app.localizedCaseInsensitiveContains("spotify") ? "Spotify" : "Windows"
+        return Playback(track: Track(title: n.title, artist: n.artist, album: n.album, duration: n.duration),
+                        position: n.position, playing: n.playing, at: n.at, app: app)
+    }
+}
+#endif
 
 // ---------------------------------------------------------------- album art
 
@@ -71,6 +86,7 @@ struct Art {
         return (lerp(a.0, b.0, c.0, d.0), lerp(a.1, b.1, c.1, d.1), lerp(a.2, b.2, c.2, d.2))
     }
 
+    #if canImport(ImageIO)
     static func decode(_ data: Data, size: Int = 320) -> Art? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         var bytes = [UInt8](repeating: 0, count: size * size * 4)
@@ -83,11 +99,18 @@ struct Art {
         for i in 0..<(size * size) { px.append((Double(bytes[i * 4]), Double(bytes[i * 4 + 1]), Double(bytes[i * 4 + 2]))) }
         return Art(size: size, px: px)
     }
-
-    private static var cache: URL {
-        let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
-        return URL(fileURLWithPath: home).appendingPathComponent("Library/Caches/vinyl")
+    #else
+    static func decode(_ data: Data, size: Int = 320) -> Art? {
+        guard let picture = WindowsMedia.pixels(data) else { return nil }
+        let n = picture.size, rgb = picture.rgb
+        var px: [(Double, Double, Double)] = []
+        px.reserveCapacity(n * n)
+        for i in 0..<(n * n) { px.append((Double(rgb[i * 3]), Double(rgb[i * 3 + 1]), Double(rgb[i * 3 + 2]))) }
+        return Art(size: n, px: px)
     }
+    #endif
+
+    private static var cache: URL { Console.cacheDirectory("vinyl") }
 
     // The cover of what's playing: from Music, straight out of the library; from Spotify, its cover image link.
     static func fetch(for p: Playback) -> Art? {
@@ -96,6 +119,10 @@ struct Art {
         let file = cache.appendingPathComponent("\(name).img")
         if let data = try? Data(contentsOf: file), let art = decode(data) { return art }
         try? FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        #if !os(macOS)
+        // Windows hands over the cover itself, for any app.
+        return WindowsMedia.saveThumbnail(to: file, size: 320) ? (try? Data(contentsOf: file)).flatMap { decode($0) } : nil
+        #else
         if p.app == "Music" {
             let script = """
             tell application "Music"
@@ -125,6 +152,7 @@ struct Art {
         guard let data = result, let art = decode(data) else { return nil }
         try? data.write(to: file)
         return art
+        #endif
     }
 
     // A cover for the demo, and for songs that have none: a sun setting over layered hills.

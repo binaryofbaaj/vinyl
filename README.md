@@ -10,16 +10,24 @@ Play something in Apple Music or Spotify, and vinyl puts it on a walnut turntabl
 
 ## Install
 
-**macOS 13 or later**, Apple Silicon or Intel:
+**macOS 13 or later**, Apple Silicon or Intel, in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/binaryofbaaj/vinyl/main/install.sh | sh
 vinyl
 ```
 
-**From source:** `git clone https://github.com/binaryofbaaj/vinyl && cd vinyl && make install`
+**Windows 10 or 11**, in PowerShell or Windows Terminal:
 
-**Uninstall:** `rm ~/.local/bin/vinyl && rm -rf ~/Library/Caches/vinyl`
+```powershell
+irm https://raw.githubusercontent.com/binaryofbaaj/vinyl/main/install.ps1 | iex
+```
+
+On Windows it shows whatever is in the volume flyout's media controls: Spotify, the Media Player app, a browser tab, and so on.
+
+**From source:** `git clone https://github.com/binaryofbaaj/vinyl && cd vinyl && make install` (on Windows, with [Swift](https://www.swift.org/install/windows/) installed: `.\build.ps1`)
+
+**Uninstall:** `rm ~/.local/bin/vinyl && rm -rf ~/Library/Caches/vinyl` (on Windows: `Remove-Item -Recurse $env:LOCALAPPDATA\Programs\vinyl`)
 
 ## Use
 
@@ -49,4 +57,5 @@ It can't hear the music, so nothing pulses to the beat. Reading the sound would 
 make            # .build/vinyl
 make install    # ~/.local/bin/vinyl
 make dist       # universal release package: dist/vinyl-macos.tar.gz
+.\build.ps1 -Package   # Windows release package: dist\vinyl-windows-x64.zip
 ```

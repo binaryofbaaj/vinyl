@@ -228,6 +228,7 @@ private func scene(w: Int, h: Int, play: Playback?, at position: Double, deck: D
     """
 
     static func main() {
+        Console.setup()
         var args = Array(CommandLine.arguments.dropFirst())
         if args.contains("--help") || args.contains("-h") { print(usage); return }
         let demo = args.contains("--demo"), once = args.contains("--once"), line = args.contains("--line")
@@ -255,9 +256,9 @@ private func scene(w: Int, h: Int, play: Playback?, at position: Double, deck: D
         }
         var art = cover(play), artID = 1
         let env = ProcessInfo.processInfo.environment
-        let tty = isatty(STDOUT_FILENO) == 1
+        let tty = Console.stdoutIsTTY
         let color = env["NO_COLOR"] == nil && (tty || env["FORCE_COLOR"] != nil)
-        if once || !tty || isatty(STDIN_FILENO) != 1 {
+        if once || !tty || !Console.stdinIsTTY {
             var (w, h) = tty ? terminalSize() : (100, 30)
             if let c = env["COLUMNS"].flatMap(Int.init), let l = env["LINES"].flatMap(Int.init) { (w, h) = (c, l) }
             let on = play != nil
@@ -266,9 +267,7 @@ private func scene(w: Int, h: Int, play: Playback?, at position: Double, deck: D
             return
         }
 
-        signal(SIGINT) { _ in quitFlag = 1 }
-        signal(SIGTERM) { _ in quitFlag = 1 }
-        signal(SIGHUP) { _ in quitFlag = 1 }
+        Console.onQuit { _ in quitFlag = 1 }
         let terminal = Terminal()
         terminal.open()
         defer { terminal.close() }
@@ -277,7 +276,7 @@ private func scene(w: Int, h: Int, play: Playback?, at position: Double, deck: D
         let poller = Thread { // ask the player once a second, and fetch a cover when the album changes
             var lastKey = play?.track.key
             while quitFlag == 0 {
-                for _ in 0..<10 where quitFlag == 0 { usleep(100_000) }
+                for _ in 0..<10 where quitFlag == 0 { Console.sleep(100_000) }
                 let p = poll()
                 var a: Art? = nil
                 if p?.track.key != lastKey { a = cover(p); lastKey = p?.track.key }
@@ -307,7 +306,7 @@ private func scene(w: Int, h: Int, play: Playback?, at position: Double, deck: D
             size = s
             let pos = play?.now(now) ?? 0
             write(clear + "\u{1b}[H" + scene(w: s.0, h: s.1, play: play, at: pos, deck: deck, art: art, artID: artID, live: true).render(color: color))
-            usleep(50_000)
+            Console.sleep(50_000)
         }
     }
 
